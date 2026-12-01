@@ -1,4 +1,4 @@
-use rusqlite::{types::ValueRef, Connection, Row};
+use rusqlite::{Connection, Row, types::ValueRef};
 use serde::Serialize;
 use std::sync::Mutex;
 use tauri::State;
