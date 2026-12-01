@@ -3,7 +3,7 @@ name = "sqlite-desktop"
 version = "0.1.0"
 description = "SQLite GUI 데스크탑 앱"
 authors = ["you"]
-edition = "2021"
+edition = "2024"
 
 [lib]
 name = "sqlite_desktop_lib"
