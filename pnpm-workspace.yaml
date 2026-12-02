@@ -39,5 +39,6 @@ minimumReleaseAgeExclude:
   - '@uiw/react-codemirror@4.25.14'
   - globals@17.15.0
   - globster@1.0.0
+  - '@vitejs/plugin-react@6.3.1'
 
 minimumReleaseAgeExcludePrune: true
