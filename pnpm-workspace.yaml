@@ -3,6 +3,9 @@ autoDedupe: true
 allowBuilds:
   esbuild: true
 
+overrides:
+  cross-spawn: "^7.1.2"
+
 minimumReleaseAgeExclude:
   - '@tauri-apps/cli-darwin-arm64@2.13.0'
   - '@tauri-apps/cli-darwin-x64@2.13.0'
