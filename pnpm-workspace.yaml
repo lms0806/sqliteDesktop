@@ -35,13 +35,13 @@ minimumReleaseAgeExclude:
   - vite@8.4.1
   - '@eslint/config-array@0.23.7'
   - eslint@10.16.0
-  - knip@6.51.0
+  - knip@6.51.1
   - '@tauri-apps/api@2.13.0'
   - '@tauri-apps/plugin-dialog@2.9.0'
   - '@uiw/codemirror-extensions-basic-setup@4.25.14'
   - '@uiw/react-codemirror@4.25.14'
   - globals@17.15.0
-  - globster@1.0.0
+  - globster@1.0.1
   - '@vitejs/plugin-react@6.3.1'
 
 minimumReleaseAgeExcludePrune: true
