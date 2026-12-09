@@ -36,7 +36,7 @@ minimumReleaseAgeExclude:
   - vite@8.4.2
   - '@eslint/config-array@0.23.7'
   - eslint@10.16.0
-  - knip@6.54.0
+  - knip@6.55.0
   - '@tauri-apps/api@2.13.0'
   - '@tauri-apps/plugin-dialog@2.9.0'
   - '@uiw/codemirror-extensions-basic-setup@4.25.14'
