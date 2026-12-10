@@ -32,7 +32,7 @@ minimumReleaseAgeExclude:
   - '@typescript-eslint/visitor-keys@8.75.0'
   - typescript-eslint@8.75.0
   - '@types/react@19.3.3'
-  - '@codemirror/view@6.44.2'
+  - '@codemirror/view@6.44.3'
   - vite@8.4.2
   - '@eslint/config-array@0.23.7'
   - eslint@10.16.0
