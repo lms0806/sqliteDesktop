@@ -14,13 +14,23 @@ function App() {
   return (
     <div className="flex h-screen flex-col bg-[#1a1d23] font-['Segoe_UI',system-ui,sans-serif] text-sm leading-normal text-[#e8eaed]">
       <DatabaseHeader
-        onRemote={() => { setShowRemote(true); }}
+        onRemote={() => {
+          setShowRemote(true);
+        }}
         dbPath={session.dbPath}
         loading={session.loading}
         onOpen={session.openDatabase}
         onClose={session.closeDatabase}
       />
-      {showRemote && <RemoteBrowser onConnect={session.closeDatabase} onOpen={session.openRemoteDatabase} onClose={() => { setShowRemote(false); }} />}
+      {showRemote && (
+        <RemoteBrowser
+          onConnect={session.closeDatabase}
+          onOpen={session.openRemoteDatabase}
+          onClose={() => {
+            setShowRemote(false);
+          }}
+        />
+      )}
       {session.error && (
         <div className="border-b border-[#7a3a3a] bg-[#5c2a2a] px-4 py-2.5 text-[#ffb4b4]">
           {session.error}
@@ -36,7 +46,10 @@ function App() {
         />
         <main className="flex min-w-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
           {session.selectedTable && session.columns.length > 0 && (
-            <SchemaTable table={session.selectedTable} columns={session.columns} />
+            <SchemaTable
+              table={session.selectedTable}
+              columns={session.columns}
+            />
           )}
           <QueryWorkspace
             sql={session.sql}

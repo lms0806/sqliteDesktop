@@ -20,7 +20,9 @@ export function QueryResultTable({ result }: { result: QueryResult }) {
           <thead>
             <tr>
               {result.columns.map((col) => (
-                <th key={col} className={tableHeaderCellClass}>{col}</th>
+                <th key={col} className={tableHeaderCellClass}>
+                  {col}
+                </th>
               ))}
             </tr>
           </thead>

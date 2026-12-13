@@ -149,7 +149,8 @@ export default defineTsEslintConfig(
         "error",
         {
           selector: "ExportAllDeclaration",
-          message: "배럴에는 외부로 공개할 항목을 이름으로 명시하세요. `export *`는 금지합니다.",
+          message:
+            "배럴에는 외부로 공개할 항목을 이름으로 명시하세요. `export *`는 금지합니다.",
         },
       ],
     },

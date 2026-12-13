@@ -17,14 +17,33 @@ export function useDatabaseSession() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [remotePath, setRemotePath] = useState<string | null>(null);
-  const remoteRows = useCallback((path: string, sql: string) => invoke<Record<string, string | number | boolean | null>[]>("remote_query", { path, sql }), []);
-  const openRemoteDatabase = useCallback(async (path: string) => {
-    const rows = await remoteRows(path, "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name");
-    await database.closeDatabase();
-    setRemotePath(path); setDbPath(`SSH: ${path}`);
-    setTables(rows.map((row) => String(row.name))); setSelectedTable(null); setColumns([]); setSql(initialSql); setResult(null); setError(null);
-    toast.success("원격 데이터베이스를 열었습니다.");
-  }, [remoteRows]);
+  const remoteRows = useCallback(
+    (path: string, sql: string) =>
+      invoke<Record<string, string | number | boolean | null>[]>(
+        "remote_query",
+        { path, sql },
+      ),
+    [],
+  );
+  const openRemoteDatabase = useCallback(
+    async (path: string) => {
+      const rows = await remoteRows(
+        path,
+        "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name",
+      );
+      await database.closeDatabase();
+      setRemotePath(path);
+      setDbPath(`SSH: ${path}`);
+      setTables(rows.map((row) => String(row.name)));
+      setSelectedTable(null);
+      setColumns([]);
+      setSql(initialSql);
+      setResult(null);
+      setError(null);
+      toast.success("원격 데이터베이스를 열었습니다.");
+    },
+    [remoteRows],
+  );
 
   const resetWorkspace = useCallback(() => {
     setSelectedTable(null);
@@ -60,22 +79,40 @@ export function useDatabaseSession() {
     }
   }, [resetWorkspace]);
 
-  const selectTable = useCallback(async (table: string) => {
-    setError(null);
-    setSelectedTable(table);
-    setSql(`SELECT * FROM "${table.replace(/"/g, '""')}" LIMIT 100;`);
-    setLoading(true);
-    try {
-      const info = remotePath ? (await remoteRows(remotePath, `PRAGMA table_info("${table.replace(/"/g, '""')}")`)).map((row) => ({ cid: Number(row.cid), name: String(row.name), type_name: String(row.type), notnull: Boolean(row.notnull), pk: Boolean(row.pk), default_value: row.dflt_value === null ? null : String(row.dflt_value) })) : await database.getTableInfo(table);
-      setColumns(info);
-      setResult(null);
-    } catch (e) {
-      setError(String(e));
-      setColumns([]);
-    } finally {
-      setLoading(false);
-    }
-  }, [remotePath, remoteRows]);
+  const selectTable = useCallback(
+    async (table: string) => {
+      setError(null);
+      setSelectedTable(table);
+      setSql(`SELECT * FROM "${table.replace(/"/g, '""')}" LIMIT 100;`);
+      setLoading(true);
+      try {
+        const info = remotePath
+          ? (
+              await remoteRows(
+                remotePath,
+                `PRAGMA table_info("${table.replace(/"/g, '""')}")`,
+              )
+            ).map((row) => ({
+              cid: Number(row.cid),
+              name: String(row.name),
+              type_name: String(row.type),
+              notnull: Boolean(row.notnull),
+              pk: Boolean(row.pk),
+              default_value:
+                row.dflt_value === null ? null : String(row.dflt_value),
+            }))
+          : await database.getTableInfo(table);
+        setColumns(info);
+        setResult(null);
+      } catch (e) {
+        setError(String(e));
+        setColumns([]);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [remotePath, remoteRows],
+  );
 
   const runQuery = useCallback(async () => {
     if (!dbPath) {
@@ -87,7 +124,12 @@ export function useDatabaseSession() {
     try {
       const rows = remotePath ? await remoteRows(remotePath, sql) : null;
       const headers = rows?.[0] ? Object.keys(rows[0]) : [];
-      const data = rows ? { columns: headers, rows: rows.map((row) => headers.map((name) => row[name])) } : await database.executeQuery(sql);
+      const data = rows
+        ? {
+            columns: headers,
+            rows: rows.map((row) => headers.map((name) => row[name])),
+          }
+        : await database.executeQuery(sql);
       setResult(data);
       toast.success("쿼리를 실행했습니다.", {
         description: `${data.rows.length}행을 반환했습니다.`,

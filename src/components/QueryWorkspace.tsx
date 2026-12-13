@@ -51,7 +51,9 @@ export function QueryWorkspace({
       </div>
       {isEditorRequested ? (
         <Suspense
-          fallback={<SqlEditorFallback value={sql} onChange={onChange} isLoading />}
+          fallback={
+            <SqlEditorFallback value={sql} onChange={onChange} isLoading />
+          }
         >
           <SqlEditor
             value={sql}
@@ -66,7 +68,9 @@ export function QueryWorkspace({
         <SqlEditorFallback
           value={sql}
           onChange={onChange}
-          onFocus={() => { setIsEditorRequested(true); }}
+          onFocus={() => {
+            setIsEditorRequested(true);
+          }}
         />
       )}
     </section>
