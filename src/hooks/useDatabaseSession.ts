@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 import { toast } from "sonner";
 import * as database from "../api/database";
@@ -15,6 +16,15 @@ export function useDatabaseSession() {
   const [result, setResult] = useState<QueryResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [remotePath, setRemotePath] = useState<string | null>(null);
+  const remoteRows = useCallback((path: string, sql: string) => invoke<Record<string, string | number | boolean | null>[]>("remote_query", { path, sql }), []);
+  const openRemoteDatabase = useCallback(async (path: string) => {
+    const rows = await remoteRows(path, "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name");
+    await database.closeDatabase();
+    setRemotePath(path); setDbPath(`SSH: ${path}`);
+    setTables(rows.map((row) => String(row.name))); setSelectedTable(null); setColumns([]); setSql(initialSql); setResult(null); setError(null);
+    toast.success("원격 데이터베이스를 열었습니다.");
+  }, [remoteRows]);
 
   const resetWorkspace = useCallback(() => {
     setSelectedTable(null);
@@ -34,6 +44,7 @@ export function useDatabaseSession() {
 
       setLoading(true);
       const info = await database.openDatabase(selected);
+      setRemotePath(null);
       setDbPath(info.path);
       setTables(info.tables);
       resetWorkspace();
@@ -55,7 +66,7 @@ export function useDatabaseSession() {
     setSql(`SELECT * FROM "${table.replace(/"/g, '""')}" LIMIT 100;`);
     setLoading(true);
     try {
-      const info = await database.getTableInfo(table);
+      const info = remotePath ? (await remoteRows(remotePath, `PRAGMA table_info("${table.replace(/"/g, '""')}")`)).map((row) => ({ cid: Number(row.cid), name: String(row.name), type_name: String(row.type), notnull: Boolean(row.notnull), pk: Boolean(row.pk), default_value: row.dflt_value === null ? null : String(row.dflt_value) })) : await database.getTableInfo(table);
       setColumns(info);
       setResult(null);
     } catch (e) {
@@ -64,7 +75,7 @@ export function useDatabaseSession() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [remotePath, remoteRows]);
 
   const runQuery = useCallback(async () => {
     if (!dbPath) {
@@ -74,7 +85,9 @@ export function useDatabaseSession() {
     setError(null);
     setLoading(true);
     try {
-      const data = await database.executeQuery(sql);
+      const rows = remotePath ? await remoteRows(remotePath, sql) : null;
+      const headers = rows?.[0] ? Object.keys(rows[0]) : [];
+      const data = rows ? { columns: headers, rows: rows.map((row) => headers.map((name) => row[name])) } : await database.executeQuery(sql);
       setResult(data);
       toast.success("쿼리를 실행했습니다.", {
         description: `${data.rows.length}행을 반환했습니다.`,
@@ -87,12 +100,13 @@ export function useDatabaseSession() {
     } finally {
       setLoading(false);
     }
-  }, [dbPath, sql]);
+  }, [dbPath, sql, remotePath, remoteRows]);
 
   const closeDatabase = useCallback(async () => {
     setError(null);
     try {
       await database.closeDatabase();
+      if (remotePath) await invoke("remote_disconnect");
     } catch (e) {
       const message = String(e);
       setError(message);
@@ -100,10 +114,11 @@ export function useDatabaseSession() {
       return;
     }
     setDbPath(null);
+    setRemotePath(null);
     setTables([]);
     resetWorkspace();
     toast.success("데이터베이스를 닫았습니다.");
-  }, [resetWorkspace]);
+  }, [resetWorkspace, remotePath]);
 
   return {
     dbPath,
@@ -116,6 +131,7 @@ export function useDatabaseSession() {
     error,
     loading,
     openDatabase,
+    openRemoteDatabase,
     selectTable,
     runQuery,
     closeDatabase,

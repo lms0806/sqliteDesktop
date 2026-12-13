@@ -1,6 +1,7 @@
 import { primaryButtonClass, secondaryButtonClass } from "./styles";
 
 interface DatabaseHeaderProps {
+  onRemote: () => void;
   dbPath: string | null;
   loading: boolean;
   onOpen: () => Promise<void>;
@@ -12,11 +13,13 @@ export function DatabaseHeader({
   loading,
   onOpen,
   onClose,
+  onRemote,
 }: DatabaseHeaderProps) {
   return (
     <header className="flex flex-wrap items-center gap-3 border-b border-[#3a3f4b] bg-[#252830] px-4 py-3">
       <h1 className="text-[1.1rem] font-semibold">SQLite Desktop</h1>
       <div className="flex gap-2">
+        <button type="button" onClick={onRemote} disabled={loading} className={secondaryButtonClass}>SSH 원격 DB</button>
         <button
           type="button"
           onClick={onOpen}

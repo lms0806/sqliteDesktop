@@ -2,6 +2,7 @@ use rusqlite::{Connection, Row, types::ValueRef};
 use serde::Serialize;
 use std::sync::Mutex;
 use tauri::State;
+mod remote;
 
 struct DbState(Mutex<Option<Connection>>);
 
@@ -186,12 +187,17 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .manage(DbState(Mutex::new(None)))
+        .manage(remote::RemoteState(Mutex::new(None)))
         .invoke_handler(tauri::generate_handler![
             open_database,
             list_tables,
             get_table_info,
             execute_query,
             close_database,
+            remote::remote_connect,
+            remote::remote_list,
+            remote::remote_query,
+            remote::remote_disconnect,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
