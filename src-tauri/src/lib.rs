@@ -204,4 +204,5 @@ pub fn run() {
 }
 
 #[cfg(test)]
-mod tests;
+#[path = "tests/database_test.rs"]
+mod database_test;
