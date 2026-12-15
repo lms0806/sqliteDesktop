@@ -124,7 +124,7 @@ export default defineTsEslintConfig(
     },
   },
   {
-    files: ["vite.config.ts", "knip.ts"],
+    files: ["vite.config.ts", "vitest.config.ts", "knip.ts"],
     extends: [...tseslintConfigs.recommended],
     languageOptions: {
       parserOptions: {

@@ -19,7 +19,9 @@
     "knip:prod": "knip --cache --strict --reporter symbols --reporter cycles",
     "knip:prod:ci": "knip --cache --strict --reporter symbols --reporter cycles --reporter github-actions",
     "preview": "vite preview",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "dependencies": {
     "@codemirror/lang-sql": "^6.10.0",
@@ -45,6 +47,7 @@
     "prettier": "^3.10.3",
     "typescript": "^6.0.3",
     "typescript-eslint": "8.76.0",
-    "vite": "^8.4.3"
+    "vite": "^8.4.3",
+    "vitest": "^5.1.2"
   }
 }
