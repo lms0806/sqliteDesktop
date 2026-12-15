@@ -1,5 +1,6 @@
 use rusqlite::Connection;
 use serde_json::json;
+use std::{env::temp_dir, error::Error, process::id};
 
 use crate::{is_read_only_sql, list_tables_inner, quote_identifier, value_to_json};
 
@@ -73,4 +74,67 @@ fn read_only_sql_allows_supported_query_prefixes_and_rejects_writes() {
             "expected query to be rejected: {sql}"
         );
     }
+}
+
+// Exercise the same connection and execution helpers used by the Tauri commands.
+#[test]
+fn security_queries_cannot_modify_database_file() -> Result<(), Box<dyn Error>> {
+    use crate::{execute_query_inner, open_read_only_connection};
+    use std::{
+        fs,
+        time::{SystemTime, UNIX_EPOCH},
+    };
+    let path = temp_dir().join(format!(
+        "sqlite-security-{}-{}.db",
+        id(),
+        SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos()
+    ));
+    let outcome = (|| -> Result<(), Box<dyn Error>> {
+        {
+            let seed = Connection::open(&path)?;
+            seed.execute_batch("CREATE TABLE protected(id INTEGER PRIMARY KEY, value TEXT); INSERT INTO protected VALUES(1, 'original');")?;
+        }
+        let before = fs::read(&path)?;
+        {
+            let conn = open_read_only_connection(path.to_str().ok_or("invalid path")?)?;
+            for sql in [
+                "DELETE FROM protected RETURNING id",
+                "WITH x AS (SELECT 1) DELETE FROM protected RETURNING id",
+                "WITH x AS (SELECT 1) UPDATE protected SET value='changed' RETURNING id",
+                "WITH x AS (SELECT 1) INSERT INTO protected VALUES(2,'changed') RETURNING id",
+                "PRAGMA user_version=99",
+                "PRAGMA query_only=OFF",
+                "PRAGMA writable_schema=ON",
+            ] {
+                assert!(
+                    execute_query_inner(&conn, sql).is_err(),
+                    "must reject: {sql}"
+                );
+            }
+            let result = execute_query_inner(&conn, "SELECT value FROM protected")?;
+            assert_eq!(result.rows, vec![vec![json!("original")]]);
+            assert!(execute_query_inner(&conn, "PRAGMA table_info(protected)").is_ok());
+            assert!(execute_query_inner(&conn, "WITH x AS (SELECT 1) SELECT * FROM x").is_ok());
+            assert!(
+                execute_query_inner(&conn, "EXPLAIN QUERY PLAN SELECT * FROM protected").is_ok()
+            );
+            // Even bypassing the application query filter must not enable disk writes.
+            conn.pragma_update(None, "query_only", false)?;
+            assert!(conn.execute("DELETE FROM protected", []).is_err());
+        }
+        assert_eq!(before, fs::read(&path)?, "database bytes changed");
+        Ok(())
+    })();
+    let cleanup = fs::remove_file(&path);
+    outcome?;
+    cleanup?;
+    Ok(())
+}
+
+#[test]
+fn security_open_does_not_create_missing_database() {
+    let path = temp_dir().join(format!("sqlite-missing-{}.db", id()));
+    assert!(!path.exists());
+    assert!(crate::open_read_only_connection(&path.to_string_lossy()).is_err());
+    assert!(!path.exists());
 }

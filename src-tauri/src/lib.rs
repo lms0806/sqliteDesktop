@@ -1,4 +1,4 @@
-use rusqlite::{Connection, Row, types::ValueRef};
+use rusqlite::{Connection, OpenFlags, Row, types::ValueRef};
 use serde::Serialize;
 use std::sync::Mutex;
 use tauri::State;
@@ -81,15 +81,31 @@ fn is_read_only_sql(sql: &str) -> bool {
         return false;
     }
     let upper = trimmed.to_uppercase();
+    // PRAGMA assignments change connection settings even when SQLite marks them readonly.
+    if upper.starts_with("PRAGMA")
+        && (upper.contains('=')
+            || upper.contains("QUERY_ONLY")
+            || upper.contains("WRITABLE_SCHEMA"))
+    {
+        return false;
+    }
     upper.starts_with("SELECT")
         || upper.starts_with("PRAGMA")
         || upper.starts_with("WITH")
         || upper.starts_with("EXPLAIN")
 }
 
+fn open_read_only_connection(path: &str) -> Result<Connection, String> {
+    let conn = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)
+        .map_err(|e| format!("DB 열기 실패: {e}"))?;
+    conn.pragma_update(None, "query_only", true)
+        .map_err(|e| e.to_string())?;
+    Ok(conn)
+}
+
 #[tauri::command]
 fn open_database(state: State<DbState>, path: String) -> Result<DatabaseInfo, String> {
-    let conn = Connection::open(&path).map_err(|e| format!("DB 열기 실패: {e}"))?;
+    let conn = open_read_only_connection(&path)?;
     let tables = list_tables_inner(&conn)?;
 
     let mut guard = state
@@ -142,16 +158,23 @@ fn quote_identifier(name: &str) -> String {
 
 #[tauri::command]
 fn execute_query(state: State<DbState>, sql: String) -> Result<QueryResult, String> {
-    if !is_read_only_sql(&sql) {
+    with_connection(&state, |conn| execute_query_inner(conn, &sql))
+}
+
+fn execute_query_inner(conn: &Connection, sql: &str) -> Result<QueryResult, String> {
+    if !is_read_only_sql(sql) {
         return Err(
             "읽기 전용 쿼리만 실행할 수 있습니다. (SELECT, WITH, PRAGMA, EXPLAIN)".to_string(),
         );
     }
 
-    with_connection(&state, |conn| {
+    {
         let mut stmt = conn
-            .prepare(&sql)
+            .prepare(sql)
             .map_err(|e| format!("쿼리 준비 실패: {e}"))?;
+        if !stmt.readonly() {
+            return Err("읽기 전용 쿼리만 실행할 수 있습니다.".into());
+        }
         let column_count = stmt.column_count();
         let columns: Vec<String> = (0..column_count)
             .map(|i| stmt.column_name(i).unwrap_or("").to_string())
@@ -169,7 +192,7 @@ fn execute_query(state: State<DbState>, sql: String) -> Result<QueryResult, Stri
         }
 
         Ok(QueryResult { columns, rows })
-    })
+    }
 }
 
 #[tauri::command]
